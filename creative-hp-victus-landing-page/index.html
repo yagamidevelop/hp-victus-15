@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HP VICTUS 15 — UNLEASH THE BEAST</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Orbitron:wght@400;700;900&family=Space+Grotesk:wght@300;400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.29/bundled/lenis.min.js"></script>
+    
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        :root{
+            --bg:#000;
+            --bg-2:#050505;
+            --bg-3:#0a0a0a;
+            --gold:#ffd700;
+            --gold-dark:#b8860b;
+            --red:#ff0040;
+            --blue:#00e5ff;
+            --gre:#00ff88;
+            --pur:#bf00ff;
+            --border:#1a1a1a;
+            --text-mute:#666;
+        }
+        html.lenis{height:auto}
+        .lenis.lenis-smooth{scroll-behavior:auto}
+        body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:#fff;overflow-x:hidden;cursor:none;-webkit-font-smoothing:antialiased}
+
+        /* CURSOR */
+        .cursor{position:fixed;width:30px;height:30px;border:2px solid var(--gold);border-radius:50%;pointer-events:none;z-index:99999;transform:translate(-50%,-50%);mix-blend-mode:difference;transition:all .2s}
+        .cursor.active{width:70px;height:70px;border-color:var(--red);background:rgba(255,0,64,.1)}
+        .dot{position:fixed;width:6px;height:6px;background:var(--gold);border-radius:50%;pointer-events:none;z-index:100000;transform:translate(-50%,-50%);box-shadow:0 0 15px var(--gold)}
+
+        /* OVERLAYS */
+        .grain{position:fixed;inset:0;pointer-events:none;z-index:9000;opacity:.05}
+        .scanlines{position:fixed;inset:0;pointer-events:none;z-index:8999;background:repeating-linear-gradient(to bottom,transparent 0,transparent 2px,rgba(0,0,0,.25) 2px,rgba(0,0,0,.25) 4px)}
+        .vignette{position:fixed;inset:0;pointer-events:none;z-index:8998;background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.6) 100%)}
+
+        /* PROGRESS BAR */
+        .progress-bar{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--gold),var(--red),var(--blue));z-index:10001;width:0%;box-shadow:0 0 15px var(--gold);transition:width .1s}
+
+        /* NAV */
+        .nav{position:fixed;top:1.5rem;right:1.5rem;z-index:10000;perspective:600px}
+        .nav a{display:block;padding:.65rem 1.3rem;margin-bottom:.4rem;background:rgba(0,0,0,.85);backdrop-filter:blur(10px);border:1px solid var(--border);color:#fff;text-decoration:none;font-family:'Orbitron',sans-serif;font-size:.6rem;letter-spacing:3px;font-weight:700;text-transform:uppercase;transition:all .3s;cursor:pointer;position:relative;overflow:hidden}
+        .nav a::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,215,0,.15),transparent);transition:left .5s}
+        .nav a:hover::before{left:100%}
+        .nav a:hover{border-color:var(--gold);color:var(--gold);transform:translateX(-8px);box-shadow:0 0 20px rgba(255,215,0,.2)}
+        .nav a span{display:inline-block;transition:transform .3s}
+        .nav a:hover span{transform:rotateY(10deg)}
+
+        .lang{position:fixed;top:1.5rem;left:1.5rem;z-index:10000;padding:.65rem 1.3rem;background:rgba(0,0,0,.85);backdrop-filter:blur(10px);border:1px solid var(--border);color:#fff;font-family:'Orbitron',sans-serif;font-size:.6rem;letter-spacing:3px;font-weight:700;text-transform:uppercase;cursor:pointer;transition:all .3s}
+        .lang:hover{border-color:var(--gold);color:var(--gold);transform:scale(1.05) rotate(3deg)}
+
+        /* HERO */
+        .hero{min-height:100vh;display:flex;align-items:center;justify-content:center;position:relative;background:radial-gradient(ellipse at center,#0a0a0f 0%,#000 70%);overflow:hidden}
+        .hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+        .hero-content{position:relative;z-index:10;text-align:center;padding:2rem;max-width:1400px}
+        
+        .badge{display:inline-flex;align-items:center;gap:.6rem;padding:.6rem 1.5rem;border:1px solid var(--gold);color:var(--gold);font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:4px;font-weight:700;text-transform:uppercase;margin-bottom:2rem;background:rgba(255,215,0,.03);position:relative;overflow:hidden}
+        .badge::before{content:'';position:absolute;top:0;left:-100%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,215,0,.3),transparent);animation:badgeShine 3s ease-in-out infinite}
+        @keyframes badgeShine{to{left:150%}}
+        .badge-dot{width:6px;height:6px;background:var(--gold);border-radius:50%;box-shadow:0 0 10px var(--gold);animation:dotPulse 1.5s ease-in-out infinite}
+        @keyframes dotPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+        
+        h1{font-family:'Anton',sans-serif;font-size:clamp(4rem,20vw,18rem);font-weight:900;line-height:.85;letter-spacing:-.04em;text-transform:uppercase}
+        h1 span{display:block;background:linear-gradient(180deg,#fff 0%,#888 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        h1 span:nth-child(2){background:linear-gradient(180deg,var(--gold) 0%,var(--red) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        
+        .sub{font-size:clamp(1rem,1.5vw,1.4rem);color:#aaa;max-width:700px;margin:1.5rem auto 2.5rem;letter-spacing:3px;text-transform:uppercase;line-height:1.6}
+        
+        .hero-meta{display:flex;justify-content:center;gap:2rem;margin-bottom:2.5rem;flex-wrap:wrap;font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--text-mute);letter-spacing:2px}
+        .hero-meta span{padding:.4rem .8rem;border:1px solid var(--border);background:rgba(0,0,0,.5)}
+        .hero-meta span strong{color:var(--gold);margin-left:.5rem}
+        
+        .btns{display:flex;gap:1.5rem;justify-content:center;flex-wrap:wrap}
+        .btn{padding:1.2rem 2.5rem;font-family:'Orbitron',sans-serif;font-size:.75rem;letter-spacing:3px;font-weight:700;text-transform:uppercase;border:none;cursor:pointer;transition:all .3s;position:relative;overflow:hidden}
+        .btn-primary{background:linear-gradient(135deg,var(--gold) 0%,var(--gold-dark) 100%);color:#000}
+        .btn-primary::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);transition:left .5s}
+        .btn-primary:hover::before{left:100%}
+        .btn-primary:hover{transform:translateY(-4px);box-shadow:0 20px 50px rgba(255,215,0,.4)}
+        .btn-secondary{background:transparent;color:#fff;border:2px solid var(--border);backdrop-filter:blur(10px)}
+        .btn-secondary:hover{border-color:var(--gold);color:var(--gold);transform:translateY(-4px);box-shadow:0 0 30px rgba(255,215,0,.2)}
+
+        .scroll-down{position:absolute;bottom:2.5rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.5rem;color:var(--text-mute);font-family:'Orbitron',sans-serif;font-size:.6rem;letter-spacing:3px;text-transform:uppercase;cursor:pointer;z-index:10}
+        .scroll-down .line{width:2px;height:60px;background:linear-gradient(180deg,var(--gold) 0%,transparent 100%);position:relative;overflow:hidden}
+        .scroll-down .line::before{content:'';position:absolute;top:0;left:0;width:100%;height:50%;background:var(--gold);animation:sd 2s ease-in-out infinite;box-shadow:0 0 10px var(--gold)}
+        @keyframes sd{0%,100%{transform:translateY(-100%)}50%{transform:translateY(200%)}}
+
+        /* SECTIONS */
+        section{padding:8rem 2rem;position:relative}
+        
+        /* MARQUEE STRIP */
+        .marquee{padding:2rem 0;background:var(--gold);color:#000;overflow:hidden;position:relative;border-top:1px solid #000;border-bottom:1px solid #000}
+        .marquee-track{display:flex;gap:3rem;white-space:nowrap;animation:marqueeMove 25s linear infinite}
+        @keyframes marqueeMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+        .marquee span{font-family:'Anton',sans-serif;font-size:2.5rem;font-weight:900;text-transform:uppercase;letter-spacing:2px;display:inline-flex;align-items:center;gap:2rem}
+        .marquee span::after{content:'★';color:var(--red);font-size:2rem}
+
+        /* FEATURES */
+        .features{background:var(--bg-2)}
+        .features::before{content:'';position:absolute;top:0;left:0;width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--gold),var(--red),var(--blue),transparent)}
+        .sh{text-align:center;margin-bottom:5rem;position:relative;z-index:2}
+        .sh-badge{display:inline-block;padding:.6rem 1.5rem;border:1px solid var(--red);color:var(--red);font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:4px;font-weight:700;text-transform:uppercase;margin-bottom:1.5rem;background:rgba(255,0,64,.03)}
+        .sh h2{font-family:'Anton',sans-serif;font-size:clamp(3rem,10vw,8rem);font-weight:900;line-height:1;margin-bottom:1.5rem;text-transform:uppercase;background:linear-gradient(180deg,#fff 0%,#555 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        .sh p{font-size:1rem;color:var(--text-mute);max-width:600px;margin:0 auto;letter-spacing:2px;text-transform:uppercase}
+
+        .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:2rem;max-width:1600px;margin:0 auto}
+        .card{padding:2.5rem;background:linear-gradient(135deg,rgba(10,10,10,.9),rgba(15,15,15,.6));border:1px solid var(--border);transition:all .4s cubic-bezier(.23,1,.32,1);cursor:none;position:relative;overflow:hidden}
+        .card::before{content:'';position:absolute;inset:-1px;background:linear-gradient(135deg,var(--gold),transparent 40%,transparent 60%,var(--red));opacity:0;transition:opacity .4s;z-index:-1}
+        .card::after{content:'';position:absolute;top:0;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);transform:scaleX(0);transition:transform .4s;transform-origin:center}
+        .card:hover::before{opacity:1}
+        .card:hover::after{transform:scaleX(1)}
+        .card:hover{border-color:transparent;transform:translateY(-12px);box-shadow:0 25px 50px rgba(0,0,0,.6)}
+        .card-num{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--text-mute);letter-spacing:2px;margin-bottom:1rem}
+        .card .icon{font-size:3.5rem;margin-bottom:1.5rem;display:inline-block;filter:grayscale(.3);transition:all .4s}
+        .card:hover .icon{filter:grayscale(0);transform:scale(1.1) rotate(-5deg)}
+        .card h3{font-family:'Orbitron',sans-serif;font-size:1rem;letter-spacing:3px;margin-bottom:1rem;color:var(--gold);text-transform:uppercase}
+        .card p{font-size:.875rem;color:#888;line-height:1.7;margin-bottom:1.5rem}
+        .card-tag{display:inline-block;padding:.3rem .7rem;font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--gold);border:1px solid rgba(255,215,0,.3);letter-spacing:1px;text-transform:uppercase}
+
+        /* SPECS - HORIZONTAL SCROLL */
+        .specs{background:var(--bg);padding:0!important;overflow:hidden!important}
+        .specs-header{padding:8rem 2rem 3rem}
+        .specs-sticky{position:relative;height:300vh;will-change:transform}
+        .specs-panel{position:sticky;top:0;height:100vh;display:flex;align-items:center;overflow:hidden}
+        .specs-track{display:flex;gap:2rem;padding:0 3rem;will-change:transform;align-items:center;height:75vh}
+
+        .spec-item{min-width:320px;max-width:320px;height:400px;padding:2rem;background:linear-gradient(135deg,rgba(15,15,15,.95),rgba(10,10,10,.8));border:2px solid var(--border);cursor:none;perspective:1000px;transform-style:preserve-3d;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:all .5s cubic-bezier(.23,1,.32,1);flex-shrink:0;position:relative;overflow:hidden}
+        .spec-item::before{content:attr(data-num);position:absolute;top:1rem;left:1.2rem;font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--text-mute);letter-spacing:2px}
+        .spec-item::after{content:'◆';position:absolute;top:1rem;right:1.2rem;color:var(--text-mute);font-size:.6rem;transition:all .4s}
+        .spec-item:hover::after{color:var(--gold);transform:rotate(180deg)}
+        
+        .spec-item.spec-3d{transition:all .5s cubic-bezier(.23,1,.32,1)}
+        .spec-item.spec-3d:hover{animation:spec3DBox .7s ease forwards;border-color:var(--gold);box-shadow:0 20px 60px rgba(255,215,0,.25)}
+        @keyframes spec3DBox{
+            0%{transform:rotateX(0) rotateY(0) scale(1)}
+            40%{transform:rotateX(-22deg) rotateY(25deg) scale3d(1.15,1.15,1.15)}
+            100%{transform:rotateX(-15deg) rotateY(20deg) scale3d(1.1,1.1,1.1)}
+        }
+        
+        .spec-inner{text-align:center;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;transition:all .5s cubic-bezier(.23,1,.32,1);transform-style:preserve-3d}
+        .spec-item:hover .spec-inner{transform:translateZ(45px)}
+        
+        .spec-icon{font-size:2rem;opacity:.6;transition:all .4s}
+        .spec-item:hover .spec-icon{transform:translateZ(15px) scale(1.2);opacity:1}
+        
+        .spec-label{font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:4px;color:var(--text-mute);text-transform:uppercase;transition:all .4s}
+        .spec-item:hover .spec-label{transform:translateZ(25px);color:var(--gold)}
+        
+        .spec-value{font-family:'Anton',sans-serif;font-size:clamp(1.8rem,3.5vw,3rem);font-weight:900;text-transform:uppercase;line-height:1;transition:all .4s}
+        .spec-item:hover .spec-value{transform:translateZ(55px)}
+        .spec-value.gold{background:linear-gradient(135deg,var(--gold) 0%,#b8860b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        .spec-value.red{background:linear-gradient(135deg,var(--red) 0%,#8b0000 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        .spec-value.blue{background:linear-gradient(135deg,var(--blue) 0%,#008b8b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        
+        .spec-desc{font-size:.75rem;color:#666;line-height:1.6;letter-spacing:.5px;transition:all .4s;max-width:250px;padding-top:.5rem;border-top:1px solid rgba(255,255,255,.05)}
+        .spec-item:hover .spec-desc{transform:translateZ(20px);color:#aaa;border-top-color:rgba(255,215,0,.2)}
+        
+        .spec-progress{position:absolute;bottom:0;left:0;height:2px;width:0;background:linear-gradient(90deg,var(--gold),var(--red));transition:width .5s}
+        .spec-item:hover .spec-progress{width:100%}
+
+        .specs-hint{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:1rem;font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--text-mute);letter-spacing:2px;text-transform:uppercase;z-index:5;pointer-events:none}
+        .specs-hint::before,.specs-hint::after{content:'';width:40px;height:1px;background:var(--text-mute)}
+
+        /* COMPARISON TABLE */
+        .compare{background:var(--bg-3)}
+        .compare::before{content:'';position:absolute;top:0;left:0;width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--blue),var(--red),transparent)}
+        .compare-table{max-width:1200px;margin:0 auto;border:1px solid var(--border);overflow:hidden}
+        .compare-row{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--border);transition:background .3s}
+        .compare-row:last-child{border-bottom:none}
+        .compare-row:hover{background:rgba(255,215,0,.03)}
+        .compare-cell{padding:1.5rem 2rem;font-family:'JetBrains Mono',monospace;font-size:.85rem;display:flex;align-items:center;border-right:1px solid var(--border)}
+        .compare-cell:last-child{border-right:none}
+        .compare-header{background:#050505;font-family:'Orbitron',sans-serif;font-weight:700;text-transform:uppercase;font-size:.75rem;letter-spacing:2px}
+        .compare-header .compare-cell{padding:1.5rem 2rem;color:var(--gold)}
+        .compare-header .compare-cell:first-child{color:var(--text-mute)}
+        .compare-label{color:var(--text-mute);text-transform:uppercase;font-size:.7rem;letter-spacing:2px}
+        .compare-val{color:#fff}
+        .compare-val.victus{color:var(--gold);font-weight:700}
+        .compare-val.other{color:#888}
+        .compare-yes{color:var(--gre)}
+        .compare-no{color:var(--red);opacity:.6}
+
+        /* THERMAL */
+        .thermal{background:linear-gradient(180deg,#000810 0%,#000 100%)}
+        .thermal canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.6}
+        .thermal-content{position:relative;z-index:10}
+        .t-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:2rem;max-width:1200px;margin:4rem auto 0}
+        .t-card{padding:2.5rem;background:rgba(0,30,60,.3);border:1px solid rgba(0,229,255,.3);text-align:center;transition:all .4s;cursor:none;position:relative;overflow:hidden}
+        .t-card::before{content:'';position:absolute;top:0;left:0;width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--blue),transparent);transform:scaleX(0);transition:transform .4s}
+        .t-card:hover::before{transform:scaleX(1)}
+        .t-card:hover{border-color:var(--blue);box-shadow:0 0 40px rgba(0,229,255,.3);transform:translateY(-8px)}
+        .t-card .icon{font-size:4rem;margin-bottom:1.5rem}
+        .t-card h3{font-family:'Orbitron',sans-serif;font-size:.875rem;letter-spacing:3px;color:var(--blue);margin-bottom:1rem;text-transform:uppercase}
+        .t-card p{font-size:.875rem;color:rgba(255,255,255,.6);line-height:1.6}
+        .t-metric{margin-top:1.5rem;padding-top:1rem;border-top:1px solid rgba(0,229,255,.2);font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--blue);letter-spacing:1px}
+
+        /* TESTIMONIALS */
+        .testimonials{background:var(--bg-2)}
+        .testimonials::before{content:'';position:absolute;top:0;left:0;width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+        .test-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:2rem;max-width:1400px;margin:0 auto}
+        .test-card{padding:2.5rem;background:rgba(10,10,10,.6);border:1px solid var(--border);position:relative;transition:all .4s;cursor:none}
+        .test-card:hover{border-color:var(--gold);transform:translateY(-6px)}
+        .test-quote{font-family:'Orbitron',sans-serif;font-size:3rem;color:var(--gold);line-height:0;position:absolute;top:2rem;right:2rem;opacity:.4}
+        .test-text{font-size:1rem;color:#ccc;line-height:1.7;margin-bottom:2rem;font-style:italic}
+        .test-author{display:flex;align-items:center;gap:1rem;padding-top:1.5rem;border-top:1px solid var(--border)}
+        .test-avatar{width:50px;height:50px;background:linear-gradient(135deg,var(--gold),var(--red));border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Anton',sans-serif;font-size:1.5rem;color:#000;font-weight:900}
+        .test-info h4{font-family:'Orbitron',sans-serif;font-size:.8rem;letter-spacing:2px;color:#fff;margin-bottom:.3rem;text-transform:uppercase}
+        .test-info p{font-size:.75rem;color:var(--text-mute);letter-spacing:1px}
+        .test-rating{display:flex;gap:.3rem;margin-top:1rem}
+        .test-rating span{color:var(--gold);font-size:.9rem}
+
+        /* CTA */
+        .cta{text-align:center;background:linear-gradient(135deg,#000,#111);position:relative}
+        .cta::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:80%;height:100%;background:radial-gradient(ellipse at center,rgba(255,215,0,.1) 0%,transparent 70%);pointer-events:none}
+        .cta h2{font-family:'Anton',sans-serif;font-size:clamp(3rem,12vw,10rem);font-weight:900;margin-bottom:1.5rem;background:linear-gradient(180deg,#fff 0%,var(--gold) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;text-transform:uppercase;position:relative;z-index:2}
+        .cta .sub{font-size:1.25rem;color:var(--text-mute);max-width:600px;margin:0 auto 3rem;letter-spacing:2px;text-transform:uppercase;position:relative;z-index:2}
+        
+        .price-block{position:relative;z-index:2;margin:3rem 0}
+        .price{font-family:'Anton',sans-serif;font-size:clamp(3rem,8vw,7rem);font-weight:900;color:var(--gold);margin-bottom:.5rem;text-shadow:0 0 40px rgba(255,215,0,.3)}
+        .strike{font-size:1.25rem;color:var(--text-mute);text-decoration:line-through}
+        .save-badge{display:inline-block;margin-top:1rem;padding:.5rem 1.2rem;background:var(--red);color:#fff;font-family:'Orbitron',sans-serif;font-size:.75rem;letter-spacing:2px;text-transform:uppercase;font-weight:700}
+        
+        .cta .btns{margin:3rem 0;position:relative;z-index:2}
+        
+        .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:3rem;max-width:1200px;margin:4rem auto 0;position:relative;z-index:2}
+        .stat{padding:2rem 1rem;border:1px solid var(--border);background:rgba(0,0,0,.4);transition:all .3s}
+        .stat:hover{border-color:var(--gold);transform:translateY(-5px)}
+        .stat h3{font-family:'Anton',sans-serif;font-size:3rem;font-weight:900;margin-bottom:.5rem;background:linear-gradient(180deg,#fff 0%,var(--gold) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        .stat p{font-family:'Orbitron',sans-serif;font-size:.65rem;color:var(--text-mute);letter-spacing:3px;text-transform:uppercase}
+
+        /* FAQ */
+        .faq{background:var(--bg)}
+        .faq::before{content:'';position:absolute;top:0;left:0;width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--gold),var(--red),transparent)}
+        .faq-list{max-width:900px;margin:0 auto}
+        .faq-item{border-bottom:1px solid var(--border);padding:1.5rem 0;cursor:pointer;transition:all .3s}
+        .faq-item:hover{padding-left:1rem}
+        .faq-q{display:flex;justify-content:space-between;align-items:center;font-family:'Orbitron',sans-serif;font-size:1rem;letter-spacing:2px;text-transform:uppercase;color:#fff;transition:color .3s}
+        .faq-item:hover .faq-q{color:var(--gold)}
+        .faq-icon{color:var(--gold);font-size:1.5rem;transition:transform .3s}
+        .faq-item.active .faq-icon{transform:rotate(45deg)}
+        .faq-a{max-height:0;overflow:hidden;transition:max-height .4s ease,margin-top .4s ease;color:#aaa;line-height:1.7;font-size:.95rem}
+        .faq-item.active .faq-a{max-height:200px;margin-top:1rem}
+
+        /* FOOTER */
+        .footer{padding:5rem 2rem 2rem;border-top:1px solid var(--border);background:var(--bg-2)}
+        .footer::before{content:'';position:absolute;top:0;left:0;width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--gold),var(--red),var(--blue),transparent)}
+        .f-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:3rem;max-width:1400px;margin:0 auto 3rem}
+        .f-brand h3{font-family:'Orbitron',sans-serif;font-size:1.5rem;font-weight:900;margin-bottom:1rem;color:var(--gold);letter-spacing:3px}
+        .f-brand p{font-size:.875rem;color:var(--text-mute);line-height:1.7;max-width:400px;margin-bottom:1.5rem}
+        .f-newsletter{display:flex;gap:0;max-width:400px}
+        .f-newsletter input{flex:1;padding:.8rem 1rem;background:var(--bg-3);border:1px solid var(--border);color:#fff;font-family:'JetBrains Mono',monospace;font-size:.8rem;outline:none;transition:border-color .3s}
+        .f-newsletter input:focus{border-color:var(--gold)}
+        .f-newsletter button{padding:.8rem 1.2rem;background:var(--gold);color:#000;border:none;font-family:'Orbitron',sans-serif;font-size:.7rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:background .3s}
+        .f-newsletter button:hover{background:var(--red);color:#fff}
+        .f-col h4{font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:3px;margin-bottom:1.5rem;text-transform:uppercase;color:var(--gold)}
+        .f-col ul{list-style:none}
+        .f-col li{margin-bottom:.75rem}
+        .f-col a{color:var(--text-mute);text-decoration:none;font-size:.875rem;transition:all .3s;position:relative;padding-left:0}
+        .f-col a::before{content:'→';position:absolute;left:-1rem;opacity:0;transition:all .3s}
+        .f-col a:hover{color:var(--gold);padding-left:.5rem}
+        .f-col a:hover::before{opacity:1;left:-.5rem}
+        .f-bottom{max-width:1400px;margin:0 auto;padding-top:2rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem}
+        .f-bottom p{font-size:.75rem;color:var(--text-mute);letter-spacing:1px}
+        .social{display:flex;gap:1.5rem}
+        .social a{font-size:.75rem;color:var(--text-mute);text-decoration:none;transition:color .3s;letter-spacing:1px}
+        .social a:hover{color:var(--gold)}
+
+        ::-webkit-scrollbar{width:6px;height:6px}
+        ::-webkit-scrollbar-track{background:#000}
+        ::-webkit-scrollbar-thumb{background:var(--gold);border-radius:4px}
+
+        @media(max-width:900px){
+            .f-grid{grid-template-columns:1fr;gap:2rem}
+            .compare-cell{padding:1rem;font-size:.75rem}
+        }
+        @media(max-width:768px){
+            .nav{top:auto;bottom:1rem;right:50%;transform:translateX(50%)}
+            .nav a{padding:.4rem .8rem;font-size:.5rem;margin-bottom:.2rem}
+            .lang{top:auto;bottom:3rem;left:50%;transform:translateX(-50%) translateY(-100%)}
+            .btns{flex-direction:column;align-items:center}
+            .btn{width:100%;max-width:350px}
+            .grid,.t-grid,.test-grid{grid-template-columns:1fr}
+            .specs-track{gap:1.5rem;padding:0 1.5rem}
+            .spec-item{min-width:280px;max-width:280px;height:360px;padding:1.5rem}
+            .specs-sticky{height:200vh}
+            .marquee span{font-size:1.5rem}
+            .cursor,.dot{display:none}
+            body{cursor:auto}
+            .hero-meta{gap:.5rem}
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-bar" id="progressBar"></div>
+    
+    <div class="grain">
+        <svg width="100%" height="100%"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>
+    </div>
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+
+    <div class="cursor"></div>
+    <div class="dot"></div>
+
+    <button class="lang" id="lang">UZ</button>
+
+    <nav class="nav" id="nav">
+        <a href="#hero"><span>HOME</span></a>
+        <a href="#features"><span>FEATURES</span></a>
+        <a href="#specs"><span>SPECS</span></a>
+        <a href="#compare"><span>COMPARE</span></a>
+        <a href="#thermal"><span>THERMAL</span></a>
+        <a href="#testimonials"><span>REVIEWS</span></a>
+        <a href="#cta"><span>BUY</span></a>
+    </nav>
+
+    <section class="hero" id="hero">
+        <canvas id="heroCanvas"></canvas>
+        <div class="hero-content">
+            <div class="badge"><span class="badge-dot"></span>BREAK THE LAWS OF LOGIC</div>
+            <h1><span>HP</span><span>VICTUS</span><span>15</span></h1>
+            <p class="sub">A gaming machine engineered for those who refuse to compromise</p>
+            <div class="hero-meta">
+                <span>MODEL <strong>2024</strong></span>
+                <span>WARRANTY <strong>2 YEARS</strong></span>
+                <span>DELIVERY <strong>FREE</strong></span>
+            </div>
+            <div class="btns">
+                <button class="btn btn-primary">EXPLODE INTO ACTION</button>
+                <button class="btn btn-secondary">WATCH THE CHAOS</button>
+            </div>
+        </div>
+        <div class="scroll-down" id="scrollDown">
+            <span>SCROLL TO DESTROY</span>
+            <div class="line"></div>
+        </div>
+    </section>
+
+    <div class="marquee">
+        <div class="marquee-track">
+            <span>UNLEASH THE BEAST</span>
+            <span>144HZ REFRESH</span>
+            <span>RTX 4050 POWER</span>
+            <span>i7 PROCESSOR</span>
+            <span>ULTRA COOLING</span>
+            <span>16GB DDR5</span>
+            <span>UNLEASH THE BEAST</span>
+            <span>144HZ REFRESH</span>
+            <span>RTX 4050 POWER</span>
+            <span>i7 PROCESSOR</span>
+            <span>ULTRA COOLING</span>
+            <span>16GB DDR5</span>
+        </div>
+    </div>
+
+    <section class="features" id="features">
+        <div class="sh">
+            <div class="sh-badge">ENGINEERED FOR CHAOS</div>
+            <h2>FEATURES</h2>
+            <p>Every component designed to break boundaries</p>
+        </div>
+        <div class="grid">
+            <div class="card">
+                <div class="card-num">01 / 06</div>
+                <div class="icon">⚡</div>
+                <h3>LIGHTNING FAST</h3>
+                <p>13th Gen Intel Core i7 processor with up to 4.9GHz turbo boost — 50% faster than the previous generation</p>
+                <span class="card-tag">PROCESSOR</span>
+            </div>
+            <div class="card">
+                <div class="card-num">02 / 06</div>
+                <div class="icon">🎮</div>
+                <h3>RAY TRACING</h3>
+                <p>NVIDIA RTX 4050 with dedicated ray tracing cores and 6GB GDDR6 VRAM for cinema-grade graphics</p>
+                <span class="card-tag">GPU</span>
+            </div>
+            <div class="card">
+                <div class="card-num">03 / 06</div>
+                <div class="icon">🖥️</div>
+                <h3>144Hz DISPLAY</h3>
+                <p>IPS anti-glare 15.6" FHD display with 250 nits brightness — buttery smooth visuals every frame</p>
+                <span class="card-tag">DISPLAY</span>
+            </div>
+            <div class="card">
+                <div class="card-num">04 / 06</div>
+                <div class="icon">🔊</div>
+                <h3>DUAL SPEAKERS</h3>
+                <p>B&amp;O tuned dual speakers with DTS:X Ultra — immersive 3D audio spatial sound experience</p>
+                <span class="card-tag">AUDIO</span>
+            </div>
+            <div class="card">
+                <div class="card-num">05 / 06</div>
+                <div class="icon">⌨️</div>
+                <h3>RGB KEYBOARD</h3>
+                <p>4-zone RGB backlit keyboard with 1.5mm key travel — precision typing meets aggressive style</p>
+                <span class="card-tag">INPUT</span>
+            </div>
+            <div class="card">
+                <div class="card-num">06 / 06</div>
+                <div class="icon">🔌</div>
+                <h3>THUNDERBOLT 4</h3>
+                <p>Super-fast 40Gbps data transfer, dual 4K display support, and 100W power delivery in one port</p>
+                <span class="card-tag">CONNECTIVITY</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="specs" id="specs">
+        <div class="specs-header sh">
+            <div class="sh-badge" style="border-color:var(--blue);color:var(--blue)">TECHNICAL OVERLOAD</div>
+            <h2>SPECIFICATIONS</h2>
+            <p>Raw power that defies all known laws of logic</p>
+        </div>
+        <div class="specs-sticky">
+            <div class="specs-panel">
+                <div class="specs-track" id="specsTrack">
+                    <div class="spec-item spec-3d" data-num="01 / 10">
+                        <div class="spec-inner">
+                            <div class="spec-icon">🎮</div>
+                            <div class="spec-label">GPU</div>
+                            <div class="spec-value gold">RTX 4050</div>
+                            <div class="spec-desc">6GB GDDR6 · 3840 CUDA cores · Ray tracing 2nd gen</div>
+                        </div>
+                        <div class="spec-progress"></div>
+                    </div>
+                    <div class="spec-item spec-3d" data-num="02 / 10">
+                        <div class="spec-inner">
+                            <div class="spec-icon">🖥️</div>
+                            <div class="spec-label">DISPLAY</div>
+                            <div class="spec-value red">144Hz</div>
+                            <div class="spec-desc">15.6" FHD IPS · 250 nits · Anti-glare · 7ms response</div>
+                        </div>
+                        <div class="spec-progress"></div>
+                    </div>
+                    <div class="spec-item spec-3d" data-num="03 / 10">
+                        <div class="spec-inner">
+                            <div class="spec-icon">⚡</div>
+                            <div class="spec-label">CPU</div>
+                            <div class="spec-value blue">i7-13700H</div>
+                            <div class="spec-desc">14 cores · 20 threads · 4.9GHz boost · 24MB cache</div>
+                        </div>
+                        <div class="spec-progress"></div>
+                    </div>
+                    <div class="spec-item spec-3d" data-num="04 / 10">
+                        <div class="spec-inner">
+                            <div class="spec-icon">💾</div>
+                            <div class="spec-label">RAM</div>
+                            <div class="spec-value gold">16GB DDR5</div>
+                            <div class="spec-desc">5200MHz · Dual channel · Upgradable to 32GB</div>
+                        </div>
+                        <div class="spec-progress"></div>
+                    </div>
+                    <div class="spec-item spec-3d" data-num="05 / 10">
+                        <div class="spec-inner">
+                            <div class="spec-icon">💿</div>
+                            <div class="spec-label">STORAGE</div>
+                            <div class="spec-value blue">512GB NVMe</div>
+                            <div class="spec-desc">PCIe Gen4 · 7000MB/s read · Expandable via SSD slot</div>
+                        </div>
+                        <div class="spec-progress"></div>
+                    </div>
+                    <div class="spec-item spec-3d" data-num="06 / 10">
+                        <div class="spec-inner">
+                            <div class="spec-icon">❄️</div>
+                            <div class="spec-label">COOLING</div>
+                            <div class="spec-value red">DUAL FAN</div>
+                            <div class="spec-desc">100mm blades · 3 heat pipes · Liquid metal thermal</div>
+                        </div>
+                        <div class="spec-progress"></div>
+                    </div>
+                    <div class="spec-item spec-3d" data-num="07 / 10">
+                        <div class="spec-inner">
+                            <div class="spec-icon">⌨️</div>
+                            <div class="spec-label">KEYBOARD</div>
+                            <div class="spec-value gold">RGB</div>
+                            <div class="spec-desc">4-zone RGB · 1.5mm travel · Anti-ghosting · 26KRO</div>
+                        </div>
+                        <div class="spec-progress"></div>
+                    </div>
+                    <div class="spec-item spec-3d" data-num="08 / 10">
+                        <div class="spec-inner">
+                            <div class="spec-icon">⚖️</div>
+                            <div class="spec-label">WEIGHT</div>
+                            <div class="spec-value blue">2.24kg</div>
+                            <div class="spec-desc">Ultra-light chassis · 26mm thin · Military-grade</div>
+                        </div>
+                        <div class="spec-progress"></div>
+                    </div>
+                    <div class="spec-item spec-3d" data-num="09 / 10">
+                        <div class="spec-inner">
+                            <div class="spec-icon">🔋</div>
+                            <div class="spec-label">BATTERY</div>
+                            <div class="spec-value gold">70Wh</div>
+                            <div class="spec-desc">Up to 11 hours · Fast charge 50% in 45 minutes</div>
+                        </div>
+                        <div class="spec-progress"></div>
+                    </div>
+                    <div class="spec-item spec-3d" data-num="10 / 10">
+                        <div class="spec-inner">
+                            <div class="spec-icon">📡</div>
+                            <div class="spec-label">CONNECTIVITY</div>
+                            <div class="spec-value blue">WiFi 6E</div>
+                            <div class="spec-desc">Bluetooth 5.3 · 2× USB-C · 2× USB-A · HDMI 2.1</div>
+                        </div>
+                        <div class="spec-progress"></div>
+                    </div>
+                </div>
+                <div class="specs-hint">SCROLL HORIZONTALLY · HOVER FOR 3D</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="compare" id="compare">
+        <div class="sh">
+            <div class="sh-badge" style="border-color:var(--gre);color:var(--gre)">HEAD TO HEAD</div>
+            <h2>COMPARISON</h2>
+            <p>See why Victus 15 dominates the competition</p>
+        </div>
+        <div class="compare-table">
+            <div class="compare-row compare-header">
+                <div class="compare-cell">FEATURE</div>
+                <div class="compare-cell">HP VICTUS 15</div>
+                <div class="compare-cell">TYPICAL LAPTOP</div>
+            </div>
+            <div class="compare-row">
+                <div class="compare-cell compare-label">Processor</div>
+                <div class="compare-cell compare-val victus">Intel i7-13700H</div>
+                <div class="compare-cell compare-val other">Intel i5-1235U</div>
+            </div>
+            <div class="compare-row">
+                <div class="compare-cell compare-label">Graphics</div>
+                <div class="compare-cell compare-val victus">RTX 4050 6GB</div>
+                <div class="compare-cell compare-val other">Integrated</div>
+            </div>
+            <div class="compare-row">
+                <div class="compare-cell compare-label">Display Refresh</div>
+                <div class="compare-cell compare-val victus">144 Hz</div>
+                <div class="compare-cell compare-val other">60 Hz</div>
+            </div>
+            <div class="compare-row">
+                <div class="compare-cell compare-label">RAM</div>
+                <div class="compare-cell compare-val victus">16GB DDR5</div>
+                <div class="compare-cell compare-val other">8GB DDR4</div>
+            </div>
+            <div class="compare-row">
+                <div class="compare-cell compare-label">Ray Tracing</div>
+                <div class="compare-cell compare-val compare-yes">✓ Supported</div>
+                <div class="compare-cell compare-val compare-no">✗ Not Available</div>
+            </div>
+            <div class="compare-row">
+                <div class="compare-cell compare-label">RGB Keyboard</div>
+                <div class="compare-cell compare-val compare-yes">✓ 4-Zone RGB</div>
+                <div class="compare-cell compare-val compare-no">✗ White only</div>
+            </div>
+            <div class="compare-row">
+                <div class="compare-cell compare-label">Cooling System</div>
+                <div class="compare-cell compare-val victus">Dual Fan + Liquid Metal</div>
+                <div class="compare-cell compare-val other">Single Fan</div>
+            </div>
+            <div class="compare-row">
+                <div class="compare-cell compare-label">Thunderbolt 4</div>
+                <div class="compare-cell compare-val compare-yes">✓ Included</div>
+                <div class="compare-cell compare-val compare-no">✗ USB 3.0 only</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="thermal" id="thermal">
+        <canvas id="thermalCanvas"></canvas>
+        <div class="thermal-content">
+            <div class="sh">
+                <div class="sh-badge" style="border-color:var(--blue);color:var(--blue)">THERMAL ARCHITECTURE</div>
+                <h2>THERMAL CHAMBER</h2>
+                <p>Cooling so advanced, it defies thermodynamics</p>
+            </div>
+            <div class="t-grid">
+                <div class="t-card">
+                    <div class="icon">❄️</div>
+                    <h3>DUAL FAN</h3>
+                    <p>100mm ultra-cool technology with optimized airflow for sustained performance under extreme loads</p>
+                    <div class="t-metric">EFFICIENCY · 98%</div>
+                </div>
+                <div class="t-card">
+                    <div class="icon">🌊</div>
+                    <h3>LIQUID METAL</h3>
+                    <p>Advanced thermal conductivity between CPU/GPU and heat pipes for maximum heat transfer</p>
+                    <div class="t-metric">CONDUCTIVITY · 73 W/mK</div>
+                </div>
+                <div class="t-card">
+                    <div class="icon">🌀</div>
+                    <h3>AIR FLOW</h3>
+                    <p>Optimized cooling channels with rear and side exhaust vents for maximum thermal dissipation</p>
+                    <div class="t-metric">AIRFLOW · 12 CFM</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="testimonials" id="testimonials">
+        <div class="sh">
+            <div class="sh-badge">WHAT PLAYERS SAY</div>
+            <h2>REVIEWS</h2>
+            <p>Real feedback from real gamers</p>
+        </div>
+        <div class="test-grid">
+            <div class="test-card">
+                <span class="test-quote">"</span>
+                <p class="test-text">This machine is a beast. Runs everything at max settings without breaking a sweat. The 144Hz display is a game changer for competitive play.</p>
+                <div class="test-rating"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+                <div class="test-author">
+                    <div class="test-avatar">A</div>
+                    <div class="test-info">
+                        <h4>ALEX KHAN</h4>
+                        <p>PRO GAMER · TASHKENT</p>
+                    </div>
+                </div>
+            </div>
+            <div class="test-card">
+                <span class="test-quote">"</span>
+                <p class="test-text">The build quality is exceptional. RGB keyboard feels amazing to type on and the cooling keeps everything ice cold even during 8-hour sessions.</p>
+                <div class="test-rating"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+                <div class="test-author">
+                    <div class="test-avatar">M</div>
+                    <div class="test-info">
+                        <h4>MADINA RASULOVA</h4>
+                        <p>CONTENT CREATOR</p>
+                    </div>
+                </div>
+            </div>
+            <div class="test-card">
+                <span class="test-quote">"</span>
+                <p class="test-text">Best laptop I've owned. Handles video editing, streaming, and gaming simultaneously with zero lag. Worth every penny — no compromises.</p>
+                <div class="test-rating"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+                <div class="test-author">
+                    <div class="test-avatar">J</div>
+                    <div class="test-info">
+                        <h4>JAVOHIR TURSUNOV</h4>
+                        <p>SOFTWARE ENGINEER</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="cta" id="cta">
+        <h2>OWN THE CHAOS</h2>
+        <p class="sub">The Victus 15 isn't just a laptop — it's a manifesto</p>
+        <div class="price-block">
+            <div class="price">$999</div>
+            <div class="strike">WAS: $1299</div>
+            <div class="save-badge">SAVE $300 · LIMITED TIME</div>
+        </div>
+        <div class="btns">
+            <button class="btn btn-primary">PRE-ORDER NOW</button>
+            <button class="btn btn-secondary">CONFIGURE YOURS</button>
+        </div>
+        <div class="stats">
+            <div class="stat"><h3>144Hz</h3><p>REFRESH RATE</p></div>
+            <div class="stat"><h3>RTX 4050</h3><p>GRAPHICS</p></div>
+            <div class="stat"><h3>16GB</h3><p>DDR5 RAM</p></div>
+            <div class="stat"><h3>2.24kg</h3><p>ULTRA LIGHT</p></div>
+        </div>
+    </section>
+
+    <section class="faq">
+        <div class="sh">
+            <div class="sh-badge" style="border-color:var(--gold);color:var(--gold)">QUESTIONS ANSWERED</div>
+            <h2>FAQ</h2>
+            <p>Everything you need to know</p>
+        </div>
+        <div class="faq-list">
+            <div class="faq-item">
+                <div class="faq-q">Is the Victus 15 good for professional work? <span class="faq-icon">+</span></div>
+                <div class="faq-a">Absolutely. With Intel i7-13700H and 16GB DDR5 RAM, it handles video editing, 3D rendering, and complex software development effortlessly.</div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-q">Can I upgrade the RAM and storage? <span class="faq-icon">+</span></div>
+                <div class="faq-a">Yes. RAM is upgradable up to 32GB, and there's an additional M.2 slot for extra NVMe SSD storage.</div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-q">What's the actual battery life? <span class="faq-icon">+</span></div>
+                <div class="faq-a">Up to 11 hours for regular use, around 4-5 hours during intensive gaming sessions. Fast charging gets you to 50% in just 45 minutes.</div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-q">Does it support external monitors? <span class="faq-icon">+</span></div>
+                <div class="faq-a">Yes. Via HDMI 2.1 and Thunderbolt 4, you can connect up to two 4K external displays simultaneously.</div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-q">What's included in the warranty? <span class="faq-icon">+</span></div>
+                <div class="faq-a">2-year international warranty covering hardware defects, plus free technical support and priority repair service.</div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="f-grid">
+            <div class="f-brand">
+                <h3>HP VICTUS</h3>
+                <p>Breaking the laws of logic since 2024. Experience gaming redefined with cutting-edge technology built for those who demand more.</p>
+                <div class="f-newsletter">
+                    <input type="email" placeholder="your@email.com">
+                    <button>SUBSCRIBE</button>
+                </div>
+            </div>
+            <div class="f-col">
+                <h4>PRODUCT</h4>
+                <ul>
+                    <li><a href="#">Specifications</a></li>
+                    <li><a href="#">Comparison</a></li>
+                    <li><a href="#">Accessories</a></li>
+                    <li><a href="#">Downloads</a></li>
+                </ul>
+            </div>
+            <div class="f-col">
+                <h4>SUPPORT</h4>
+                <ul>
+                    <li><a href="#">Drivers</a></li>
+                    <li><a href="#">Manuals</a></li>
+                    <li><a href="#">Warranty</a></li>
+                    <li><a href="#">Contact</a></li>
+                </ul>
+            </div>
+            <div class="f-col">
+                <h4>LEGAL</h4>
+                <ul>
+                    <li><a href="#">Privacy</a></li>
+                    <li><a href="#">Terms</a></li>
+                    <li><a href="#">Cookies</a></li>
+                    <li><a href="#">Sitemap</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="f-bottom">
+            <p>© 2024 HP INC. ALL RIGHTS RESERVED · CRAFTED WITH CHAOS</p>
+            <div class="social">
+                <a href="#">TWITTER</a>
+                <a href="#">INSTAGRAM</a>
+                <a href="#">YOUTUBE</a>
+                <a href="#">DISCORD</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const lenis = new Lenis({duration:1.2,easing:t=>Math.min(1,1.001-Math.pow(2,-10*t)),smoothWheel:true});
+        function raf(t){lenis.raf(t);requestAnimationFrame(raf)}
+        requestAnimationFrame(raf);
+
+        // PROGRESS BAR
+        const progressBar=document.getElementById('progressBar');
+        lenis.on('scroll',({scroll,limit})=>{
+            progressBar.style.width=(scroll/limit*100)+'%';
+        });
+
+        document.querySelectorAll('a[href^="#"]').forEach(a=>{a.addEventListener('click',e=>{e.preventDefault();const t=document.querySelector(a.getAttribute('href'));if(t) lenis.scrollTo(t,{duration:1.5})})});
+        document.getElementById('scrollDown').addEventListener('click',()=>{const f=document.getElementById('features');if(f) lenis.scrollTo(f,{duration:1.5})});
+
+        const cursor=document.querySelector('.cursor');
+        const dot=document.querySelector('.dot');
+        let mx=0,my=0,cx=0,cy=0;
+        document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;dot.style.left=mx+'px';dot.style.top=my+'px'});
+        function animCursor(){cx+=(mx-cx)*.1;cy+=(my-cy)*.1;cursor.style.left=cx+'px';cursor.style.top=cy+'px';requestAnimationFrame(animCursor)}
+        animCursor();
+        document.querySelectorAll('a,button,.card,.spec-item,.t-card,.test-card,.faq-item').forEach(el=>{el.addEventListener('mouseenter',()=>cursor.classList.add('active'));el.addEventListener('mouseleave',()=>cursor.classList.remove('active'))});
+
+        // THREE.JS HERO
+        const hCanvas=document.getElementById('heroCanvas');
+        const hScene=new THREE.Scene();
+        const hCam=new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,.1,1000);
+        const hRender=new THREE.WebGLRenderer({canvas:hCanvas,alpha:true,antialias:true});
+        hRender.setSize(window.innerWidth,window.innerHeight);
+        hRender.setPixelRatio(Math.min(window.devicePixelRatio,2));
+        hCam.position.z=5;
+
+        const vGeo=new THREE.BufferGeometry();
+        const vVerts=new Float32Array([-.4,-.6,0,0,.6,0,.4,-.6,0,-.4,-.6,0,.4,-.6,0,0,.6,0]);
+        vGeo.setAttribute('position',new THREE.BufferAttribute(vVerts,3));
+        const vMat=new THREE.MeshBasicMaterial({color:0xffd700,wireframe:true,transparent:true,opacity:.8});
+        const vLogo=new THREE.Mesh(vGeo,vMat);
+        hScene.add(vLogo);
+
+        const pGeo=new THREE.BufferGeometry();
+        const pCount=2000;
+        const pArr=new Float32Array(pCount*3);
+        for(let i=0;i<pCount*3;i++)pArr[i]=(Math.random()-.5)*20;
+        pGeo.setAttribute('position',new THREE.BufferAttribute(pArr,3));
+        const pMat=new THREE.PointsMaterial({size:.012,color:0xffd700,transparent:true,opacity:.6,blending:THREE.AdditiveBlending});
+        const pMesh=new THREE.Points(pGeo,pMat);
+        hScene.add(pMesh);
+
+        let hmx=0,hmy=0;
+        document.addEventListener('mousemove',e=>{hmx=(e.clientX/window.innerWidth)*2-1;hmy=-(e.clientY/window.innerHeight)*2+1});
+        function animHero(){requestAnimationFrame(animHero);vLogo.rotation.y+=.01;vLogo.rotation.x=hmy*.5;vLogo.rotation.y+=hmx*.4;vLogo.position.x=hmx*.3;vLogo.position.y=hmy*.2;pMesh.rotation.y+=.002;pMesh.rotation.x=hmy*.1;hRender.render(hScene,hCam)}
+        animHero();
+
+        // THREE.JS THERMAL
+        const tCanvas=document.getElementById('thermalCanvas');
+        const tScene=new THREE.Scene();
+        const tCam=new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,.1,1000);
+        tCam.position.z=5;
+        const tRender=new THREE.WebGLRenderer({canvas:tCanvas,alpha:true,antialias:true});
+        tRender.setSize(window.innerWidth,window.innerHeight);
+        tRender.setPixelRatio(Math.min(window.devicePixelRatio,2));
+
+        const tGeo=new THREE.BufferGeometry();
+        const tCount=2500;
+        const tPos=new Float32Array(tCount*3);
+        const tCol=new Float32Array(tCount*3);
+        for(let i=0;i<tCount;i++){tPos[i*3]=(Math.random()-.5)*10;tPos[i*3+1]=(Math.random()-.5)*8;tPos[i*3+2]=(Math.random()-.5)*5;const h=Math.random();tCol[i*3]=.1+h*.9;tCol[i*3+1]=h*.8;tCol[i*3+2]=1-h*.4}
+        tGeo.setAttribute('position',new THREE.BufferAttribute(tPos,3));
+        tGeo.setAttribute('color',new THREE.BufferAttribute(tCol,3));
+        const tMat=new THREE.PointsMaterial({size:.08,vertexColors:true,transparent:true,opacity:.6,blending:THREE.AdditiveBlending});
+        const tMesh=new THREE.Points(tGeo,tMat);
+        tScene.add(tMesh);
+
+        function animThermal(){requestAnimationFrame(animThermal);tMesh.rotation.y+=.005;tMesh.rotation.x=Math.sin(Date.now()*.0008)*.2;tRender.render(tScene,tCam)}
+        animThermal();
+
+        // GSAP
+        gsap.registerPlugin(ScrollTrigger);
+
+        // Reveal animations
+        document.querySelectorAll('.card,.t-card,.test-card,.sh,.compare-row,.faq-item').forEach((el,i)=>{
+            gsap.fromTo(el,{opacity:0,y:60},{opacity:1,y:0,duration:.9,delay:i*.05,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 90%',toggleActions:'play none none reverse'}});
+        });
+
+        // Stats counter
+        document.querySelectorAll('.stat h3').forEach(el=>{
+            gsap.fromTo(el,{opacity:0,scale:.5},{opacity:1,scale:1,duration:.8,ease:'back.out(1.7)',scrollTrigger:{trigger:el,start:'top 90%'}});
+        });
+
+        // Horizontal specs scroll
+        const track=document.getElementById('specsTrack');
+        if(track){
+            const trackWidth=track.scrollWidth;
+            const viewWidth=window.innerWidth;
+            const maxScroll=Math.max(0,trackWidth-viewWidth+60);
+            gsap.to(track,{
+                x:-maxScroll,
+                ease:'none',
+                scrollTrigger:{
+                    trigger:'.specs-sticky',
+                    start:'top top',
+                    end:'bottom bottom',
+                    scrub:1.5,
+                    pin:'.specs-panel',
+                    anticipatePin:1
+                }
+            });
+        }
+
+        // FAQ toggle
+        document.querySelectorAll('.faq-item').forEach(item=>{
+            item.addEventListener('click',()=>{
+                document.querySelectorAll('.faq-item').forEach(i=>{if(i!==item) i.classList.remove('active')});
+                item.classList.toggle('active');
+            });
+        });
+
+        // Nav parallax
+        const nav=document.getElementById('nav');
+        document.addEventListener('mousemove',e=>{const nx=(e.clientX-window.innerWidth/2)*.015,ny=(e.clientY-window.innerHeight/2)*.015;gsap.to(nav,{x:nx,y:ny,duration:1.2,ease:'power2.out'})});
+
+        // Language toggle
+        const lang=document.getElementById('lang');
+        let cl='en';
+        const trans={en:{badge:'BREAK THE LAWS OF LOGIC',sub:'A gaming machine engineered for those who refuse to compromise',scroll:'SCROLL TO DESTROY',c1:'EXPLODE INTO ACTION',c2:'WATCH THE CHAOS'},uz:{badge:'LOGIKA QONUNLARINI BUZING',sub:"Kelishuvni tan olmaydiganlar uchun yaratilgan o'yin mashinasi",scroll:'BUZISH UCHUN SKROL',c1:'HARAKATGA TAYYOR',c2:"XAOSNI KO'RING"}};
+        lang.addEventListener('click',()=>{cl=cl==='en'?'uz':'en';lang.textContent=cl==='en'?'UZ':'EN';gsap.to('.hero-content',{opacity:0,y:-20,duration:.2,onComplete:()=>{document.querySelector('.badge').innerHTML='<span class="badge-dot"></span>'+trans[cl].badge;document.querySelector('.sub').textContent=trans[cl].sub;document.querySelectorAll('.btns .btn')[0].textContent=trans[cl].c1;document.querySelectorAll('.btns .btn')[1].textContent=trans[cl].c2;document.querySelector('.scroll-down span').textContent=trans[cl].scroll;gsap.to('.hero-content',{opacity:1,y:0,duration:.2})}})});
+
+        window.addEventListener('resize',()=>{hCam.aspect=window.innerWidth/window.innerHeight;hCam.updateProjectionMatrix();hRender.setSize(window.innerWidth,window.innerHeight);tCam.aspect=window.innerWidth/window.innerHeight;tCam.updateProjectionMatrix();tRender.setSize(window.innerWidth,window.innerHeight);ScrollTrigger.refresh()});
+    </script>
+</body>
+</html>
